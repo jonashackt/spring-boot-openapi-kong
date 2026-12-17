@@ -4,6 +4,7 @@
 [![License](http://img.shields.io/:license-mit-blue.svg)](https://github.com/jonashackt/spring-boot-buildpack/blob/master/LICENSE)
 [![renovateenabled](https://img.shields.io/badge/renovate-enabled-yellow)](https://renovatebot.com)
 [![versionspringboot](https://img.shields.io/badge/dynamic/xml?color=brightgreen&url=https://raw.githubusercontent.com/jonashackt/spring-boot-openapi-kong/main/weatherbackend/pom.xml&query=%2F%2A%5Blocal-name%28%29%3D%27project%27%5D%2F%2A%5Blocal-name%28%29%3D%27parent%27%5D%2F%2A%5Blocal-name%28%29%3D%27version%27%5D&label=springboot)](https://github.com/spring-projects/spring-boot)
+[![renovate-repair](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fjonashackt%2Fspring-boot-openapi-kong%2Fmain%2F.github%2Faw%2Factions-lock.json&query=%24.entries%5B%27jonashackt%2Frenovate-repair%2Fskills%2Fdependency-upgrade-repair%40v1%27%5D.version&label=renovate-repair&color=rgb(9%2C%20105%2C%20218))](https://github.com/jonashackt/renovate-repair)
 
 
 Example project showing how to integrate Spring Boot microservices with Kong API Gateway
