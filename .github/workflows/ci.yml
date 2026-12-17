@@ -1,0 +1,28 @@
+name: ci
+
+on: [push]
+
+jobs:
+  build:
+
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v3
+
+    - name: Install Node/npm for Inso
+      uses: actions/setup-node@v3
+      with:
+        node-version: '14'
+
+    - name: Install Java & Maven
+      uses: actions/setup-java@v3
+      with:
+        distribution: 'adopt'
+        java-version: 15
+
+    - name: Install Inso and run Maven build, that'll generate OpenAPI spec and Kong declarative config
+      run: |
+        npm install insomnia-inso
+        node_modules/insomnia-inso/bin/inso --version
+        mvn clean verify --file weatherbackend/pom.xml --batch-mode --no-transfer-progress -Dinso.executable.path=node_modules/insomnia-inso/bin/inso
