@@ -15,7 +15,7 @@ jobs:
     - name: Install Node/npm for Inso
       uses: actions/setup-node@v7
       with:
-        node-version: '14'
+        node-version: '26'
 
     - name: Install Java & Maven
       uses: actions/setup-java@v3
