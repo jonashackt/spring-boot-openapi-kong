@@ -8,7 +8,7 @@
     "jonashackt/renovate-repair/skills/dependency-upgrade-repair@v1": {
       "repo": "jonashackt/renovate-repair/skills/dependency-upgrade-repair",
       "version": "v1",
-      "sha": "ad741dd2ad712111c19d3328fe9ec181b806d753"
+      "sha": "fb86d9400b7b9bc0179624c949b7ec4c91a28bde"
     }
   }
 }
