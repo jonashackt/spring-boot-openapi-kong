@@ -2,7 +2,7 @@
 name: renovate-repair
 description: Repair red Renovate pull requests
 on:
-  bots: ["renovate[bot]"]
+  bots: ["renovate[bot]", "renovate-repair[bot]"]
   workflow_run:
     workflows: ["ci"]
     types: [completed]
@@ -17,6 +17,7 @@ permissions:
   pull-requests: read
   actions: read
 timeout-minutes: 15
+max-ai-credits: 600
 engine:
   id: claude
   model-catalog: false
