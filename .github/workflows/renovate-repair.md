@@ -16,7 +16,7 @@ permissions:
   issues: read
   pull-requests: read
   actions: read
-timeout-minutes: 15
+timeout-minutes: 30
 max-ai-credits: 600
 engine:
   id: claude
@@ -38,6 +38,7 @@ imports:
   - uses: jonashackt/renovate-repair/shared/renovate-repair.md@v1
     with:
       stack: maven
+      migrations: majors
       build_cmd: npm install insomnia-inso && mvn clean verify --file weatherbackend/pom.xml --batch-mode --no-transfer-progress -Dinso.executable.path=node_modules/insomnia-inso/bin/inso
       app_description: a Spring Boot Maven application whose build generates a Kong config with the Inso CLI
       protected_excludes: ["/weatherbackend/pom.xml"]
