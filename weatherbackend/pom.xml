@@ -15,7 +15,7 @@
 
 	<properties>
 		<java.version>11</java.version>
-		<inso.executable.path>inso</inso.executable.path>
+		<deck.executable.path>deck</deck.executable.path>
 	</properties>
 
 	<dependencies>
@@ -85,7 +85,7 @@
 				<version>3.3.0</version>
 				<executions>
 					<execution>
-						<id>execute-inso-cli</id>
+						<id>execute-deck-cli</id>
 						<phase>verify</phase>
 						<goals>
 							<goal>exec</goal>
@@ -93,16 +93,15 @@
 					</execution>
 				</executions>
 				<configuration>
-					<executable>${inso.executable.path}</executable>
+					<executable>${deck.executable.path}</executable>
 					<arguments>
-						<argument>generate</argument>
-						<argument>config</argument>
+						<argument>file</argument>
+						<argument>openapi2kong</argument>
+						<argument>--inso-compatible</argument>
+						<argument>--spec</argument>
 						<argument>target/openapi.json</argument>
-						<argument>--output</argument>
+						<argument>--output-file</argument>
 						<argument>../kong/kong.yml</argument>
-						<argument>--type</argument>
-						<argument>declarative</argument>
-						<argument>--verbose</argument>
 					</arguments>
 				</configuration>
 			</plugin>

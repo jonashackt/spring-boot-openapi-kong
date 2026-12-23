@@ -1,43 +1,38 @@
-_format_version: "1.1"
+_format_version: "3.0"
 services:
-  - name: weatherbackend
-    url: http://weatherbackend:8080
+- host: weatherbackend
+  name: weatherbackend
+  path: /
+  plugins: []
+  port: 8080
+  protocol: http
+  routes:
+  - methods:
+    - GET
+    name: weatherbackend-infoAboutGeneralOutlook
+    paths:
+    - ~/weather/general/outlook$
     plugins: []
-    routes:
-      - tags:
-          - OAS3_import
-          - OAS3file_openapi.json
-        name: weatherbackend-path-get
-        methods:
-          - GET
-        paths:
-          - /weather/general/outlook
-        strip_path: false
-      - tags:
-          - OAS3_import
-          - OAS3file_openapi.json
-        name: weatherbackend-path_1-post
-        methods:
-          - POST
-        paths:
-          - /weather/general/outlook
-        strip_path: false
-      - tags:
-          - OAS3_import
-          - OAS3file_openapi.json
-        name: weatherbackend-path_2-get
-        methods:
-          - GET
-        paths:
-          - /weather/(?<name>\S+)$
-        strip_path: false
-    tags:
-      - OAS3_import
-      - OAS3file_openapi.json
-upstreams:
-  - name: weatherbackend
-    targets:
-      - target: weatherbackend:8080
-    tags:
-      - OAS3_import
-      - OAS3file_openapi.json
+    regex_priority: 200
+    strip_path: false
+    tags: []
+  - methods:
+    - POST
+    name: weatherbackend-generateGeneralOutlook
+    paths:
+    - ~/weather/general/outlook$
+    plugins: []
+    regex_priority: 200
+    strip_path: false
+    tags: []
+  - methods:
+    - GET
+    name: weatherbackend-whatsTheSenseInThat
+    paths:
+    - ~/weather/(?<name>[^#?/]+)$
+    plugins: []
+    regex_priority: 100
+    strip_path: false
+    tags: []
+  tags: []
+upstreams: []

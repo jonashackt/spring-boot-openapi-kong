@@ -9,6 +9,11 @@
       "repo": "jonashackt/renovate-repair/skills/dependency-upgrade-repair",
       "version": "v1",
       "sha": "fb86d9400b7b9bc0179624c949b7ec4c91a28bde"
+    },
+    "kong/setup-deck@v1": {
+      "repo": "kong/setup-deck",
+      "version": "v1",
+      "sha": "6ea0a466ee5826ddb531cbe851ba8e5a77a0e041"
     }
   }
 }

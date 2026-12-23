@@ -12,28 +12,20 @@ jobs:
     steps:
     - uses: actions/checkout@v7
 
-    - name: Install Node/npm for Inso
-      uses: actions/setup-node@v7
-      with:
-        node-version-file: .node-version
-
     - name: Install Java & Maven
       uses: actions/setup-java@v3
       with:
         distribution: 'adopt'
         java-version-file: .java-version
 
-    - name: Install Inso and run Maven build, that'll generate OpenAPI spec and Kong declarative config later needed for Docker Compose
+    - name: Install deck
+      uses: kong/setup-deck@v1
+
+    - name: Run Maven build, that'll generate OpenAPI spec and Kong declarative config later needed for Docker Compose
       run: |
-        echo "Install insomnia-inso (Inso CLI) which is needed by our Maven build process later"
-        npm install insomnia-inso
-
-        echo "Show Inso version"
-        node_modules/insomnia-inso/bin/inso --version
-
         echo "Build Spring Boot app with Maven"
-        echo "This also generates OpenAPI spec file at weatherbackend/target/openapi.json and the Kong declarative config at kong/kong.yml from the OpenAPI spec with Inso CLI"
-        mvn clean verify --file weatherbackend/pom.xml --no-transfer-progress -Dinso.executable.path=node_modules/insomnia-inso/bin/inso
+        echo "This also generates OpenAPI spec file at weatherbackend/target/openapi.json and the Kong declarative config at kong/kong.yml from the OpenAPI spec with deck"
+        mvn clean verify --file weatherbackend/pom.xml --no-transfer-progress
 
         echo "Show kong.yml"
         cat kong/kong.yml
