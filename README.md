@@ -34,9 +34,8 @@ https://blog.codecentric.de/en/2020/11/spring-boot-kong
 * [Access the Spring Boot app through Kong](#access-the-spring-boot-app-through-kong)
   * [Configuring the correct upstream in Kong (connect() failed (111: Connection refused) while connecting to upstream)](#configuring-the-correct-upstream-in-kong-connect-failed-111-connection-refused-while-connecting-to-upstream)
 * [Automating the OpenAPI-Kong import](#automating-the-openapi-kong-import)
-  * [Install Inso CLI](#install-inso-cli)
-  * [Inso CLI install problems on Mac](#inso-cli-install-problems-on-mac)
-  * [Use Inso CLI to generate Kong declarative config from OpenAPI spec](#use-inso-cli-to-generate-kong-declarative-config-from-openapi-spec)
+  * [Install deck](#install-deck)
+  * [Use deck to generate Kong declarative config from OpenAPI spec](#use-deck-to-generate-kong-declarative-config-from-openapi-spec)
   * [Run the OpenAPI spec generation and Kong declarative config transformation inside the Maven build](#run-the-openapi-spec-generation-and-kong-declarative-config-transformation-inside-the-maven-build)
   * [Integrate the full Maven build into Cloud CI](#integrate-the-full-maven-build-into-cloud-ci)
   * [Fire up our Kong Docker Compose setup & testdrive the Spring Boot service access](#fire-up-our-kong-docker-compose-setup--testdrive-the-spring-boot-service-access)
@@ -497,10 +496,10 @@ To have the file present at `/usr/local/kong/declarative/kong.yml`, I used a sim
 Now this thing starts to make fun to me :)
 
  
-Now let's fire up our Kong setup with `docker-compose up`
+Now let's fire up our Kong setup with `docker compose up`
 
 ```
-$ docker-compose up
+$ docker compose up
 Starting spring-boot-openapi-kong_kong_1           ... done
 Starting spring-boot-openapi-kong_weatherbackend_1 ... done
 Attaching to spring-boot-openapi-kong_weatherbackend_1, spring-boot-openapi-kong_kong_1
@@ -636,62 +635,35 @@ We need to also import the OpenAPI spec everytime the code changes, since otherw
 
 Additionally we want to be able to run our process on our CI servers as well, since we're in 2020 and want to be sure everything runs even after code changes.
 
-And there's a way maybe: Inso CLI https://github.com/Kong/insomnia/tree/develop/packages/insomnia-inso
+And there's a way: the [deck CLI](https://github.com/Kong/deck), Kong's tool for declarative configuration. Besides the usual `sync`/`diff` commands it has an [openapi2kong subcommand](https://docs.konghq.com/deck/latest/file/#openapi2kong) that generates a Kong declarative configuration from an OpenAPI specification:
 
-Because there we have a [openapi-2-kong functionality](https://github.com/Kong/insomnia/tree/develop/packages/insomnia-inso#-inso-generate-config-identifier) - see also https://www.npmjs.com/package/openapi-2-kong:
+> deck file openapi2kong converts an OpenAPI specification into a Kong declarative configuration.
 
-> Similar to the Kong Kubernetes and Declarative config plugins for Designer, this command can generate configuration from an API specification, using openapi-2-kong.
+### Install deck
 
-
-### Install Inso CLI
-
-So let's try Inso CLI! (did I say that this starting to get really cool :D )
-
-Install it with:
+deck is a single Go binary, no runtime needed. On a Mac use brew, or grab the release binary from the [deck releases page](https://github.com/Kong/deck/releases):
 
 ```shell script
-npm i -g insomnia-inso
+brew install deck
 ```
 
-#### Inso CLI install problems on Mac
+Check the installation with:
 
-I ran into the following error
-
-```
-node-pre-gyp WARN Using request for node-pre-gyp https download
-  CXX(target) Release/obj.target/node_libcurl/src/node_libcurl.o
-clang: error: no such file or directory: '/usr/include'
+```shell script
+deck version
 ```
 
-This is a problem, since [MacOS command line tools do not add `/usr/include` folder by default anymore](https://stackoverflow.com/questions/64694248/node-libcurl-installation-fails-on-macos-catalina-clang-error-no-such-file-or/64694249#64694249) (OMG!).
+### Use deck to generate Kong declarative config from OpenAPI spec
 
-In order to fix that problem, you need to install `node_libcurl` (which has the above problem and is needed by insomnia-inso) first and use the environment variable `npm_config_curl_include_dirs` to show the installation process the new location of `/usr/include` which is `$(xcrun --show-sdk-path)/usr/include`. The command must also include `insomnia-inso`:
+As we want to go from `openapi.json` to `kong.yml`, we use the `deck file openapi2kong` command.
 
-```
-npm_config_curl_include_dirs="$(xcrun --show-sdk-path)/usr/include" npm install -g node-libcurl insomnia-inso
-```
-
-### Use Inso CLI to generate Kong declarative config from OpenAPI spec
-
-As we want to go from `openapi.json` to `kong.yml`, we need to [use the `inso generate config` command as described in the docs](https://github.com/Kong/insomnia/tree/develop/packages/insomnia-inso#-inso-generate-config-identifier).
-
-We should also use option `--type declarative`, since the output should result in a Kong declarative configuration file.
-
-Also our OpenAPI spec file at `weatherbackend/target/openapi.json` could be directly passed to Inso CLI. 
-
-The last part is to tell Inso where to output the Kong declarative configuration `--output kong/kong.yml`.
+The spec file is passed with `--spec`, the output goes to `--output-file`:
 
 ```
-inso generate config weatherbackend/target/openapi.json --output kong/kong.yml --type declarative --verbose
+deck file openapi2kong --inso-compatible --spec weatherbackend/target/openapi.json --output-file kong/kong.yml
 ```
 
-If you want to see a bit more of an info what the inso CLI is doing, you can add `--verbose` to the command.
-
-If your node/npm installation is broken like mine, you can add the `node_modules/insomnia-inso/bin` directly to your `.bash_profile`, `.zshrc` etc. like that:
-
-```
-export PATH="/usr/local/Cellar/node/15.1.0/lib/node_modules/insomnia-inso/bin:$PATH"
-```
+The `--inso-compatible` flag keeps the route naming compatible with the old Inso CLI config generation. Without it deck generates its own names.
 
 
 ### Run the OpenAPI spec generation and Kong declarative config transformation inside the Maven build
@@ -700,17 +672,17 @@ Everytime we change our Spring Boot app's code, we should initialize a re-genera
 
 Playing with different possibilities where to put the generation (Docker, Compose, CI server) I found a really simple solution to bind the step to our standard build process:
 
-I just used the [exec-maven-plugin](https://www.mojohaus.org/exec-maven-plugin/usage.html) to execute the `inso CLI`. Although the XML syntax may look a bit strange at first sight,
+I just used the [exec-maven-plugin](https://www.mojohaus.org/exec-maven-plugin/usage.html) to execute the `deck` CLI. Although the XML syntax may look a bit strange at first sight,
 it makes totally sense to have the generation of our `kong.yml` also directly coupled to our build process. Therefore let's have a look at our [weatherbackend/pom.xml](weatherbackend/pom.xml):
 
 ```xml
 			<plugin>
 				<groupId>org.codehaus.mojo</groupId>
 				<artifactId>exec-maven-plugin</artifactId>
-				<version>3.0.0</version>
+				<version>3.3.0</version>
 				<executions>
 					<execution>
-						<id>execute-inso-cli</id>
+						<id>execute-deck-cli</id>
 						<phase>verify</phase>
 						<goals>
 							<goal>exec</goal>
@@ -718,22 +690,21 @@ it makes totally sense to have the generation of our `kong.yml` also directly co
 					</execution>
 				</executions>
 				<configuration>
-					<executable>inso</executable>
+					<executable>deck</executable>
 					<arguments>
-						<argument>generate</argument>
-						<argument>config</argument>
+						<argument>file</argument>
+						<argument>openapi2kong</argument>
+						<argument>--inso-compatible</argument>
+						<argument>--spec</argument>
 						<argument>target/openapi.json</argument>
-						<argument>--output</argument>
+						<argument>--output-file</argument>
 						<argument>../kong/kong.yml</argument>
-						<argument>--type</argument>
-						<argument>declarative</argument>
-                        <argument>--verbose</argument>
 					</arguments>
 				</configuration>
 			</plugin>
 ```
 
-Using `mvn exec:exec` we are now able to execute `inso CLI` through Maven:
+Using `mvn exec:exec` we are now able to execute `deck` through Maven:
 
 ```
 $ mvn exec:exec
@@ -743,8 +714,7 @@ $ mvn exec:exec
 [INFO] Building weatherbackend 2.3.5.RELEASE
 [INFO] --------------------------------[ jar ]---------------------------------
 [INFO]
-[INFO] --- exec-maven-plugin:3.0.0:exec (default-cli) @ weatherbackend ---
-Configuration generated to "kong/kong.yml".
+[INFO] --- exec-maven-plugin:3.3.0:exec (default-cli) @ weatherbackend ---
 [INFO] ------------------------------------------------------------------------
 [INFO] BUILD SUCCESS
 [INFO] ------------------------------------------------------------------------
@@ -753,7 +723,7 @@ Configuration generated to "kong/kong.yml".
 [INFO] ------------------------------------------------------------------------
 ```
 
-As you can see the `inso CLI` logging `Configuration generated to "kong/kong.yml".` is part of the output.
+As you can see the `deck` invocation is part of the output.
 
 And we can push the integration into our build process even further: As [mentioned from Pascal at stackoverflow](https://stackoverflow.com/a/2472767/4964553) we can even bind the execution of the `exec-maven-plugin` to the standard Maven build.
 
@@ -762,7 +732,7 @@ Using the `<phase>` tag we bind the execution to the `verify` phase, where the g
 ```xml
 <executions>
     <execution>
-        <id>execute-inso-cli</id>
+        <id>execute-deck-cli</id>
         <phase>verify</phase>
         <goals>
             <goal>exec</goal>
@@ -823,8 +793,7 @@ $ mvn verify
 2020-11-05 14:07:52.989  INFO 66597 --- [on(4)-127.0.0.1] inMXBeanRegistrar$SpringApplicationAdmin : Application shutdown requested.
 2020-11-05 14:07:53.052  INFO 66597 --- [on(4)-127.0.0.1] o.s.s.concurrent.ThreadPoolTaskExecutor  : Shutting down ExecutorService 'applicationTaskExecutor'
 [INFO]
-[INFO] --- exec-maven-plugin:3.0.0:exec (execute-inso-cli) @ weatherbackend ---
-Configuration generated to "../kong/kong.yml".
+[INFO] --- exec-maven-plugin:3.3.0:exec (execute-deck-cli) @ weatherbackend ---
 [INFO] ------------------------------------------------------------------------
 [INFO] BUILD SUCCESS
 [INFO] ------------------------------------------------------------------------
@@ -833,14 +802,14 @@ Configuration generated to "../kong/kong.yml".
 [INFO] ------------------------------------------------------------------------
 ```
 
-With that our Spring Boot app is build & tested, then the `openapi.json` gets generated using the `springdoc-openapi-maven-plugin` and then transformed into `kong.yml` by the `Inso CLI` executed by the `exec-maven-plugin` :))) 
+With that our Spring Boot app is build & tested, then the `openapi.json` gets generated using the `springdoc-openapi-maven-plugin` and then transformed into `kong.yml` by `deck` executed by the `exec-maven-plugin` :))) 
 
 
 ### Integrate the full Maven build into Cloud CI
 
 As we want to make sure everything works as expected every time code changes we need to include the build into a CI system.
 
-Now that we depend on `Inso CLI` installation, which depends on Node.js/NPM and Maven at the same time, we need go with a very flexible CloudCI solution.
+Now that we depend on the `deck` CLI installation, which needs Maven and the Go binary, we need go with a very flexible CloudCI solution.
 
 As we probably also need Docker Compose on our CI system I decided to go with GitHub Actions since here we have a full-blown virtual machine to do everything we want.
 
@@ -857,79 +826,30 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v2
-
-      - name: Install Node/npm for Inso
-        uses: actions/setup-node@v2
-        with:
-          node-version: '14'
+      - uses: actions/checkout@v7
 
       - name: Install Java & Maven
-        uses: actions/setup-java@v1
+        uses: actions/setup-java@v3
         with:
-          java-version: 15
+          distribution: 'adopt'
+          java-version-file: .java-version
 
-      - name: Install Inso and run Maven build, that'll generate OpenAPI spec and Kong declarative config later needed for Docker Compose
+      - name: Install deck
+        uses: kong/setup-deck@v1
+
+      - name: Run Maven build, that'll generate OpenAPI spec and Kong declarative config later needed for Docker Compose
         run: |
-          echo "Install insomnia-inso (Inso CLI) which is needed by our Maven build process later"
-          npm install insomnia-inso
-
-          echo "Show Inso version"
-          node_modules/insomnia-inso/bin/inso --version
-
           echo "Build Spring Boot app with Maven"
-          echo "This also generates OpenAPI spec file at weatherbackend/target/openapi.json and the Kong declarative config at kong/kong.yml from the OpenAPI spec with Inso CLI"
-          mvn clean verify --file weatherbackend/pom.xml --no-transfer-progress -Dinso.executable.path=node_modules/insomnia-inso/bin/inso
+          echo "This also generates OpenAPI spec file at weatherbackend/target/openapi.json and the Kong declarative config at kong/kong.yml from the OpenAPI spec with deck"
+          mvn clean verify --file weatherbackend/pom.xml --no-transfer-progress
 ```
 
-I also ran into another problem. GitHub Actions couldn't find the `inso` executable (see this build) and produced the following error:
-
-```
-ERROR] Failed to execute goal org.codehaus.mojo:exec-maven-plugin:3.0.0:exec (execute-inso-cli) on project weatherbackend: Command execution failed.: Cannot run program "inso" (in directory "/home/travis/build/jonashackt/spring-boot-openapi-kong/weatherbackend"): error=2, No such file or directory -> [Help 1]
-```
-
-So I thought about directly defining the full path to the `inso` executable inside our Maven build. But using the `exec-maven-plugin` - and not the command line directly - this isn't that easy anymore.
-
-But maybe we can define a default - and override it on Travis? I looked [at this so q&a](https://stackoverflow.com/questions/34746347/pom-xml-environment-variable-with-default-fallback) and finally [at this answer](https://stackoverflow.com/a/13709976/4964553).
-
-So let's try it! We alter our [weatherbackend/pom.xml](weatherbackend/pom.xml) slightly to use a new property called `${inso.executable.path}`:
-
-```xml
-<properties>
-    ...
-    <inso.executable.path>inso</inso.executable.path>
-</properties>
-...
-<plugin>
-    <groupId>org.codehaus.mojo</groupId>
-    <artifactId>exec-maven-plugin</artifactId>
-    <version>3.0.0</version>
-...
-    <configuration>
-        <executable>${inso.executable.path}</executable>
-        <arguments>
-...
-```
-
-With this change we should be able to run our normal `mvn verify` locally - and a special `mvn verify -DskipTests=true -Dinso.executable.path=inso-special-path` on GitHub Actions like this:
-
-```
-mvn clean verify --file weatherbackend/pom.xml --no-transfer-progress -Dinso.executable.path=node_modules/insomnia-inso/bin/inso
-```
-
-Now [our build works like a charm](https://travis-ci.com/github/jonashackt/spring-boot-openapi-kong/builds/198466347) :)
-
-At the end we also look into the generated [kong/kong.yml](kong/kong.yml):
-
-```yaml
-  echo "Show kong.yml"
-  cat kong/kong.yml
-```
+The Java version comes from the `.java-version` file in the repo root (`java-version-file`), not from the workflow.
 
 
 ### Fire up our Kong Docker Compose setup & testdrive the Spring Boot service access
 
-As we only start Kong through Docker Compose, we should finally ensure, that every `docker-compose up` starts with the latest API definition!
+As we only start Kong through Docker Compose, we should finally ensure, that every `docker compose up` starts with the latest API definition!
 
 Therefore it would be great to initialize a Maven build every time we fire up our Compose setup.
 
@@ -940,15 +860,15 @@ All we have to do here is to fire up our setup - and curl Kong with the correct 
 ```yaml
     - name: Fire up Docker Compose setup with Kong & do some checks
       run: |
-        docker-compose up -d
+        docker compose up -d
 
         echo "Let's wait until Kong is available (we need to improve this)"
         sleep 10
 
         echo "Also have a look into the Kong & Spring Boot app logs"
         docker ps -a
-        docker-compose logs kong
-        docker-compose logs weatherbackend
+        docker compose logs kong
+        docker compose logs weatherbackend
 
         echo "Have a look at the /services endpoint of Kong's admin API"
         curl http://localhost:8001/services
@@ -957,12 +877,12 @@ All we have to do here is to fire up our setup - and curl Kong with the correct 
         curl http://localhost:8000/weather/MaxTheKongUser
 
         echo "Again look into Kong logs to see the service call"
-        docker-compose logs kong
+        docker compose logs kong
 ```
 
-Right after starting `docker-compose up` we need to wait for the containers to spin up. Currently [I use `sleep` here](https://stackoverflow.com/a/47439672/4964553) - it's dead simply, but it works right now :)
+Right after starting `docker compose up` we need to wait for the containers to spin up. Currently [I use `sleep` here](https://stackoverflow.com/a/47439672/4964553) - it's dead simply, but it works right now :)
 
-We then also have a look into the Kong & Spring Boot app logs with `docker-compose logs kong` & `docker-compose logs weatherbackend`.
+We then also have a look into the Kong & Spring Boot app logs with `docker compose logs kong` & `docker compose logs weatherbackend`.
 
 After checking the service admin API with `curl http://localhost:8001/services` we finally curl for our service through Kong with `curl http://localhost:8000/weather/MaxTheKongUser`. 
 
@@ -1020,6 +940,8 @@ https://github.com/codecentric/reedelk-bookingintegrationservice
 https://blog.codecentric.de/en/2019/12/kong-api-gateway-declarative-configuration-using-deck-and-visualizations-with-konga/
 
 https://github.com/Kong/deck
+
+https://docs.konghq.com/deck/latest/file/#openapi2kong
 
 
 
