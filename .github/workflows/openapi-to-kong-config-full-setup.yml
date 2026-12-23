@@ -15,13 +15,13 @@ jobs:
     - name: Install Node/npm for Inso
       uses: actions/setup-node@v7
       with:
-        node-version: '14'
+        node-version-file: .node-version
 
     - name: Install Java & Maven
       uses: actions/setup-java@v3
       with:
         distribution: 'adopt'
-        java-version: 15
+        java-version-file: .java-version
 
     - name: Install Inso and run Maven build, that'll generate OpenAPI spec and Kong declarative config later needed for Docker Compose
       run: |
