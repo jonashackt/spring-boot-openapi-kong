@@ -5,7 +5,7 @@ import io.jonashackt.weatherbackend.businesslogic.IncredibleLogic;
 import io.jonashackt.weatherbackend.model.*;
 import io.restassured.RestAssured;
 import io.restassured.http.ContentType;
-import org.apache.http.HttpStatus;
+import org.springframework.http.HttpStatus;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -47,7 +47,7 @@ public class WeatherBackendAPITests {
         .when() // can be ommited when GET only
             .post("/weather/general/outlook")
         .then()
-            .statusCode(HttpStatus.SC_OK)
+            .statusCode(HttpStatus.OK.value())
             .contentType(ContentType.JSON)
             .assertThat()
                 .equals(IncredibleLogic.generateGeneralOutlook());
@@ -62,7 +62,7 @@ public class WeatherBackendAPITests {
     @Test
     public void should_get_outlook_info() {
         get("/weather/general/outlook")
-            .then().statusCode(HttpStatus.SC_OK)
+            .then().statusCode(HttpStatus.OK.value())
             .contentType(ContentType.JSON)
             .assertThat().equals("Try a POST also against this URL! Just send some body with it like: '{\n" +
                 "    \"postalCode\": \"99425\",\n" +
@@ -82,7 +82,7 @@ public class WeatherBackendAPITests {
     public void should_get_named_response() {
         get("/weather/norbert")
         .then()
-            .statusCode(HttpStatus.SC_OK)
+            .statusCode(HttpStatus.OK.value())
             .contentType(ContentType.TEXT)
             .assertThat()
                 .equals("Hello norbert! This is a RESTful HttpService written in Spring. Try to use some other HTTP verbs (don´t say 'methods' :P ) :)");
