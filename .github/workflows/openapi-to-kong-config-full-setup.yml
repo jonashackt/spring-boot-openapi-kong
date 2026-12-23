@@ -15,7 +15,7 @@ jobs:
     - name: Install Java & Maven
       uses: actions/setup-java@v3
       with:
-        distribution: 'adopt'
+        distribution: 'temurin'
         java-version-file: .java-version
 
     - name: Install deck
