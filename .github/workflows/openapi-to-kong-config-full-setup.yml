@@ -32,15 +32,15 @@ jobs:
 
     - name: Fire up Docker Compose setup with Kong & do some checks
       run: |
-        docker-compose up -d
+        docker compose up -d
 
         echo "Let's wait until Kong is available (we need to improve this)"
         sleep 10
 
         echo "Also have a look into the Kong & Spring Boot app logs"
         docker ps -a
-        docker-compose logs kong
-        docker-compose logs weatherbackend
+        docker compose logs kong
+        docker compose logs weatherbackend
 
         echo "Have a look at the /services endpoint of Kong's admin API"
         curl http://localhost:8001/services
@@ -49,4 +49,4 @@ jobs:
         curl http://localhost:8000/weather/MaxTheKongUser
 
         echo "Again look into Kong logs to see the service call"
-        docker-compose logs kong
+        docker compose logs kong
