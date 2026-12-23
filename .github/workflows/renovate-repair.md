@@ -16,6 +16,10 @@ permissions:
   issues: read
   pull-requests: read
   actions: read
+# Mirror the tool setup of the CI so that the agent can reproduce the build in its sandbox: deck is a Go binary that the runner image does not bring, CI installs it with kong/setup-deck. Same action and version as in ci.yml.
+pre-agent-steps:
+  - name: Install deck
+    uses: kong/setup-deck@v1
 timeout-minutes: 30
 max-ai-credits: 600
 engine:
@@ -26,12 +30,10 @@ engine:
 network:
   allowed:
     - java
-    - node
 tools:
   bash:
     - "mvn:*"
-    - "npm:*"
-    - "node:*"
+    - "deck:*"
 skills:
   - jonashackt/renovate-repair/skills/dependency-upgrade-repair@v1
 imports:
@@ -39,8 +41,8 @@ imports:
     with:
       stack: maven
       migrations: majors
-      build_cmd: npm install insomnia-inso && mvn clean verify --file weatherbackend/pom.xml --batch-mode --no-transfer-progress -Dinso.executable.path=node_modules/insomnia-inso/bin/inso
-      app_description: a Spring Boot Maven application whose build generates a Kong config with the Inso CLI
+      build_cmd: mvn clean verify --file weatherbackend/pom.xml --batch-mode --no-transfer-progress
+      app_description: a Spring Boot Maven application whose build generates a Kong config with the deck CLI
       protected_excludes: ["/weatherbackend/pom.xml"]
 ---
 

@@ -10,19 +10,15 @@ jobs:
     steps:
     - uses: actions/checkout@v7
 
-    - name: Install Node/npm for Inso
-      uses: actions/setup-node@v7
-      with:
-        node-version-file: .node-version
-
     - name: Install Java & Maven
       uses: actions/setup-java@v3
       with:
         distribution: 'adopt'
         java-version-file: .java-version
 
-    - name: Install Inso and run Maven build, that'll generate OpenAPI spec and Kong declarative config
+    - name: Install deck
+      uses: kong/setup-deck@v1
+
+    - name: Run Maven build, that'll generate OpenAPI spec and Kong declarative config
       run: |
-        npm install insomnia-inso
-        node_modules/insomnia-inso/bin/inso --version
-        mvn clean verify --file weatherbackend/pom.xml --batch-mode --no-transfer-progress -Dinso.executable.path=node_modules/insomnia-inso/bin/inso
+        mvn clean verify --file weatherbackend/pom.xml --batch-mode --no-transfer-progress
