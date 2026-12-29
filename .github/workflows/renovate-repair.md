@@ -35,9 +35,9 @@ tools:
     - "mvn:*"
     - "deck:*"
 skills:
-  - jonashackt/renovate-repair/skills/dependency-upgrade-repair@v1
+  - jonashackt/renovate-repair/skills/dependency-upgrade-repair@v0.1
 imports:
-  - uses: jonashackt/renovate-repair/shared/renovate-repair.md@v1
+  - uses: jonashackt/renovate-repair/shared/renovate-repair.md@v0.1
     with:
       stack: maven
       migrations: majors
